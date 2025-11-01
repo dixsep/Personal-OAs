@@ -1,89 +1,70 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-class Node{
-public:
+#define pb push_back
 
-    int val;
-    Node* next;
+int get(int i, int j, string& word, unordered_map < int, int > &forbid, vector < vector < int > > &dp, vector < string > &forbidden){
 
-    Node(int val, Node* next = nullptr){
+    int n = word.size();
 
-        this -> val = val;
-        this -> next = next;
+    if(i == n){
+        return 0;
     }
-};
 
-auto cmp1 = [] (double a, double b) -> bool{
-    return a > b;
-};
+    if(dp[i][j] != -1){
+        return dp[i][j];
+    }
 
-auto cmp2 = [] (double a, double b) -> bool{
-    return a < b;
-};
+    // remove
+    int ans = 1 + get(i + 1, j, word, forbid, dp, forbidden);
 
-priority_queue < double, vector < double >, decltype(cmp1) > sell;
-priority_queue < double, vector < double >, decltype(cmp2) > buy;
+    //add
+    int f = forbid[word[i]];
+    if(f == (word[i] - 'a')){
+        ans = min(ans, get(i + 1, f, word, forbid, dp, forbidden));
+    } else {
 
-unordered_map < double, pair < Node*, Node* > > sell_price_to_node;
-unordered_map < double, pair < Node* , Node* > > buy_price_to_node;
+        // check only if last != f
 
-
-void place_buy(double price, int quantity){
-
-    // check in sell
-    while(!sell.empty() && sell.top() <= price){
-
-        double sell_price = sell.top();
-        auto &start = sell_price_to_node[sell_price].first;
-
-        while(start && quantity){
-            if(start -> val <= quantity){
-                quantity -= start -> val;
-                Node* next = start -> next;
-                //start = start -> next;
-                delete start;
-                start = next;
-
-            } else {
-                start -> val -= quantity;
-                quantity = 0;
-            }
-        }
-
-        if(start == nullptr){
-            sell_price_to_node.erase(sell_price);
-            sell.pop();
-        }
-        if(quantity == 0){
-            break;
+        if(j == f){
+            // do ntg
+        } else{
+            ans = min(ans, get(i + 1, word[i] - 'a', word, forbid, dp, forbidden));
         }
     }
 
-    if(quantity != 0){
-        // push to buy
-        if(buy_price_to_node.find(price) == buy_price_to_node.end()){
-            Node* head = new Node(quantity);
-            buy_price_to_node[price] = make_pair(head, head);
-            buy.push(price);
-        } else {
-            auto &end = buy_price_to_node[price].second;
-            end -> next = new Node(quantity);
-            end = end -> next;
-        }
-    }
+    return ans;
 }
 
-void place_sell(double price, int quantity){
+int min_words_to_remove(string word, int n, vector < string > forbidden){
 
-    // check in buy
+    /*
+        [a, b] can be added or not
 
-    // push to sell
+        (i) check with prev_ending that's it ...
+
+     */
+
+      unordered_map < int, int > forbid;
+
+      for(int i = 0; i < 26; ++i){
+          forbid[i] = i;
+      }
+
+      for(string s : forbidden){
+          forbid[s[0] - 'a'] = s[2] - 'a';
+          forbid[s[2] - 'a'] = s[0] - 'a';
+      }
+
+      vector < vector < int > > dp(n, vector < int > (27, -1));
+
+      return get(0, 26, word, forbid, dp, forbidden);
 }
-
-// ORDER BOOK IMPLEMENTATION
 
 int main() {
 
-    // Assuming ticker is fixed.
+    vector < string > forbidden;
+    forbidden.pb("a b");
+
+    cout << min_words_to_remove("ababa", 5, forbidden);
 }
